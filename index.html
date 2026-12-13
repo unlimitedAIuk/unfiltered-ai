@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0c10">
+<title>Unfiltered AI – Creative Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0c10;color:#f5f3f8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app{max-width:650px;margin:auto;padding:22px 19px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #302b39;padding:12px 0 23px}
+.brand{font-weight:850;font-size:18px;letter-spacing:1px}
+.brand b{color:#b18aff}
+.tag{font-size:9px;color:#a79eaf;letter-spacing:2px}
+.hero{padding:42px 0 27px}
+.eyebrow{color:#ad8aff;font-size:10px;letter-spacing:2px}
+h1{font-size:clamp(43px,11vw,65px);line-height:1.02;letter-spacing:-2px;margin:15px 0}
+h1 span{color:#ad80ff}
+.hero p{color:#aaa4b2;line-height:1.7;font-size:15px}
+.panel{background:#17151e;border:1px solid #342d40;border-radius:19px;padding:19px;margin:18px 0}
+.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.heading strong{font-size:12px;letter-spacing:1px}
+.heading span{font-size:10px;color:#b18aff;letter-spacing:1px}
+.upload{min-height:210px;border:1px dashed #705b8e;border-radius:13px;background:#211c2a;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;overflow:hidden}
+.upload-icon{font-size:34px;color:#bd9bff}
+.upload strong{display:block;margin:12px 0 6px}
+.upload p{color:#a69eaf;font-size:12px}
+.preview{width:100%;max-height:380px;object-fit:contain;border-radius:10px}
+button,.file-label{border:0;border-radius:9px;padding:14px;background:#292331;color:white;font-weight:700;font-size:12px;cursor:pointer}
+.file-label{display:inline-block;background:#9568df;margin-top:10px}
+.controls{display:flex;gap:9px;margin-top:11px}
+.controls button{flex:1;border:1px solid #544366}
+textarea{width:100%;height:125px;resize:vertical;background:#100e15;border:1px solid #40354e;border-radius:10px;padding:14px;color:white;font:inherit;font-size:14px;outline:none}
+textarea:focus{border-color:#ad80ff}
+.primary{width:100%;margin-top:15px;padding:17px;background:linear-gradient(100deg,#9060df,#bd8aff);font-size:13px;letter-spacing:1px}
+.secondary{width:100%;margin-top:10px;border:1px solid #604b78}
+.status{text-align:center;color:#aaa0b2;font-size:12px;line-height:1.6;margin:14px 0 2px}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gallery-card{background:#211d29;border:1px solid #393044;border-radius:11px;padding:8px;min-width:0}
+.gallery-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px}
+.gallery-card p{font-size:11px;color:#bcb3c7;overflow-wrap:anywhere}
+.gallery-card button{width:100%;margin-top:5px;background:#493460}
+.empty{text-align:center;padding:28px 5px;color:#91899c;font-size:13px}
+footer{display:flex;justify-content:space-between;color:#777080;font-size:10px;letter-spacing:1px;padding:25px 3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">✳ UNFILTERED <b>AI</b></div>
+  <div class="tag">CREATIVE STUDIO</div>
+</header>
+
+<section class="hero">
+  <div class="eyebrow">YOUR AI CREATIVE SPACE</div>
+  <h1>Imagine it.<br><span>Create it.</span></h1>
+  <p>Bring your ideas to life with AI-powered image creation and editing.</p>
+</section>
+
+<section class="panel">
+  <div class="heading"><strong>01 / YOUR IMAGE</strong><span>UPLOAD</span></div>
+
+  <label class="upload" for="photo">
+    <div id="uploadMessage">
+      <div class="upload-icon">＋</div>
+      <strong>Upload a photograph</strong>
+      <p>Choose an image from your iPhone</p>
+      <span class="file-label">CHOOSE IMAGE</span>
+    </div>
+    <img id="preview" class="preview" alt="Uploaded photograph" hidden>
+  </label>
+  <input id="photo" type="file" accept="image/*" hidden>
+
+  <div class="controls">
+    <button id="replace">↻ REPLACE PHOTO</button>
+    <button id="remove">✕ REMOVE PHOTO</button>
+  </div>
+
+  <div class="heading" style="margin-top:29px">
+    <strong>02 / YOUR INSTRUCTIONS</strong><span>DESCRIBE</span>
+  </div>
+  <textarea id="prompt" placeholder="Describe the changes you'd like to make to your image..."></textarea>
+
+  <button class="primary" id="generate">✳ &nbsp; CREATE IMAGE</button>
+  <button class="secondary" id="save">♡ &nbsp; SAVE TO GALLERY</button>
+  <p class="status" id="status" aria-live="polite">Your creative workspace is ready.</p>
+</section>
+
+<section class="panel">
+  <div class="heading"><strong>03 / YOUR CREATIONS</strong><span>GALLERY</span></div>
+  <div id="gallery" class="gallery">
+    <div class="empty" style="grid-column:1/-1">▧<br><br>Your creations will appear here.</div>
+  </div>
+</section>
+
+<footer><span>UNFILTERED AI</span><span>VERSION 0.2</span></footer>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const photo = $('photo');
+  const preview = $('preview');
+  const prompt = $('prompt');
+  const status = $('status');
+  let currentImage = null;
+  let dbPromise;
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve,reject) => {
+      const request = indexedDB.open('UnfilteredAI',1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('images')) {
+          db.createObjectStore('images',{keyPath:'id',autoIncrement:true});
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return dbPromise;
+  }
+
+  async function store(mode,record,id) {
+    const db = await openDB();
+    return new Promise((resolve,reject) => {
+      const tx = db.transaction('images','readwrite');
+      const os = tx.objectStore('images');
+      if(mode==='add') os.add(record);
+      if(mode==='delete') os.delete(id);
+      if(mode==='all') {
+        const req = os.getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      }
+      tx.oncomplete = () => { if(mode!=='all') resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function showImage(data) {
+    currentImage = data;
+    preview.src = data;
+    preview.hidden = false;
+    $('uploadMessage').hidden = true;
+  }
+
+  photo.addEventListener('change',() => {
+    const file = photo.files && photo.files[0];
+    if(!file) return;
+    if(!file.type.startsWith('image/')) {
+      status.textContent='Please choose a valid image.';
+      return;
+    }
+    const reader = new FileReader();
+    status.textContent='Loading photograph...';
+    reader.onload = () => {
+      showImage(reader.result);
+      status.textContent='Photograph uploaded successfully.';
+    };
+    reader.onerror = () => status.textContent='Could not read photograph.';
+    reader.readAsDataURL(file);
+  });
+
+  $('replace').onclick = () => photo.click();
+
+  $('remove').onclick = () => {
+    currentImage = null;
+    preview.src = '';
+    preview.hidden = true;
+    $('uploadMessage').hidden = false;
+    photo.value = '';
+    prompt.value = '';
+    status.textContent='Photograph removed.';
+  };
+
+  $('generate').onclick = () => {
+    if(!currentImage) {
+      status.textContent='Please upload a photograph first.';
+      return;
+    }
+    if(!prompt.value.trim()) {
+      status.textContent='Please describe the changes you want.';
+      return;
+    }
+    status.textContent='Your image and prompt are ready for AI processing. Generation is not connected yet.';
+  };
+
+  async function renderGallery() {
+    const items = await store('all');
+    const gallery = $('gallery');
+    gallery.replaceChildren();
+
+    if(!items.length) {
+      const empty = document.createElement('div');
+      empty.className='empty';
+      empty.style.gridColumn='1/-1';
+      empty.textContent='▧  Your creations will appear here.';
+      gallery.append(empty);
+      return;
+    }
+
+    items.sort((a,b)=>b.id-a.id);
+
+    items.forEach(item => {
+      const card = document.createElement('div');
+      card.className='gallery-card';
+      const img = document.createElement('img');
+      img.src=item.image;
+      img.alt='Saved photograph';
+
+      const description = document.createElement('p');
+      description.textContent=item.prompt || 'Saved photograph';
+
+      const view = document.createElement('button');
+      view.textContent='VIEW IMAGE';
+      view.onclick=()=>{
+        showImage(item.image);
+        prompt.value=item.prompt || '';
+        status.textContent='Saved photograph restored.';
+        window.scrollTo({top:0,behavior:'smooth'});
+      };
+
+      const del = document.createElement('button');
+      del.textContent='DELETE';
+      del.onclick=async()=>{
+        try {
+          await store('delete',null,item.id);
+          await renderGallery();
+          status.textContent='Photograph deleted.';
+        } catch(e) {
+          status.textContent='Could not delete photograph.';
+        }
+      };
+
+      card.append(img,description,view,del);
+      gallery.append(card);
+    });
+  }
+
+  $('save').onclick=async()=>{
+    if(!currentImage) {
+      status.textContent='Upload a photograph first.';
+      return;
+    }
+
+    const button=$('save');
+    button.disabled=true;
+    button.textContent='SAVING...';
+
+    try {
+      await store('add',{
+        image:currentImage,
+        prompt:prompt.value.trim(),
+        date:new Date().toISOString()
+      });
+      await renderGallery();
+      status.textContent='Photograph successfully saved to your gallery!';
+      button.textContent='✓ SAVED TO GALLERY';
+    } catch(e) {
+      status.textContent='Gallery error: '+e.message;
+      button.textContent='♡ SAVE TO GALLERY';
+    }
+    button.disabled=false;
+  };
+
+  renderGallery().catch(e=>{
+    status.textContent='Gallery could not load: '+e.message;
+  });
+})();
+</script>
+</body>
+</html>
